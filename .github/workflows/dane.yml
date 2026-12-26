@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v6
       - name: Pobierz rozkład i zbuduj pliki dni
         run: |
-          curl -fsSL --retry 3 -A 'PeKaPe-WWW (github.com/michas778/PeKaPe)' -o /tmp/rozklad.zip https://mkuran.pl/gtfs/polish_trains.zip
+          curl -fsSL --retry 3 -A 'PeKaPe-WWW (github.com/FiferatorTeam/PeKaPe)' -o /tmp/rozklad.zip https://mkuran.pl/gtfs/polish_trains.zip
           mkdir -p /tmp/out /tmp/cls
           if git fetch --depth 1 origin dane; then git archive FETCH_HEAD | tar -x -C /tmp/out; fi
           javac -encoding UTF-8 -d /tmp/cls dane/*.java
@@ -38,7 +38,7 @@ jobs:
       - name: Pobierz i skróć opóźnienia
         run: |
           mkdir -p /tmp/out
-          curl -fsSL --compressed --retry 2 -A 'PeKaPe-WWW (github.com/michas778/PeKaPe)' -o /tmp/zywo.json https://mkuran.pl/gtfs/polish_trains/updates.json
+          curl -fsSL --compressed --retry 2 -A 'PeKaPe-WWW (github.com/FiferatorTeam/PeKaPe)' -o /tmp/zywo.json https://mkuran.pl/gtfs/polish_trains/updates.json
           python3 dane/zywo.py /tmp/zywo.json /tmp/out/zywo.gz
       - name: Opublikuj na gałęzi opoznienia
         run: bash dane/publikuj.sh opoznienia /tmp/out
