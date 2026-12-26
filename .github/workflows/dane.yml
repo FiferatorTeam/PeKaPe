@@ -1,0 +1,44 @@
+# Dane dla PeKaPe w przeglądarce: rozkład raz na dobę, opóźnienia co kwadrans.
+# Źródło: https://mkuran.pl/gtfs/ (dane PKP PLK, opracowanie Mikołaj Kuranowski).
+name: Dane dla PeKaPe
+on:
+  schedule:
+    - cron: '23 3 * * *'
+    - cron: '7,22,37,52 * * * *'
+  push:
+    branches: [main]
+    paths: ['dane/**', '.github/workflows/dane.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rozklad:
+    if: github.event_name != 'schedule' || github.event.schedule == '23 3 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency: rozklad
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pobierz rozkład i zbuduj pliki dni
+        run: |
+          curl -fsSL --retry 3 -A 'PeKaPe-WWW (github.com/michas778/PeKaPe)' -o /tmp/rozklad.zip https://mkuran.pl/gtfs/polish_trains.zip
+          mkdir -p /tmp/out /tmp/cls
+          if git fetch --depth 1 origin dane; then git archive FETCH_HEAD | tar -x -C /tmp/out; fi
+          javac -encoding UTF-8 -d /tmp/cls dane/*.java
+          java -Xmx5g -cp /tmp/cls Buduj /tmp/rozklad.zip /tmp/out 15
+      - name: Opublikuj na gałęzi dane
+        run: bash dane/publikuj.sh dane /tmp/out
+  opoznienia:
+    if: github.event_name != 'schedule' || github.event.schedule != '23 3 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: opoznienia
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pobierz i skróć opóźnienia
+        run: |
+          mkdir -p /tmp/out
+          curl -fsSL --compressed --retry 2 -A 'PeKaPe-WWW (github.com/michas778/PeKaPe)' -o /tmp/zywo.json https://mkuran.pl/gtfs/polish_trains/updates.json
+          python3 dane/zywo.py /tmp/zywo.json /tmp/out/zywo.gz
+      - name: Opublikuj na gałęzi opoznienia
+        run: bash dane/publikuj.sh opoznienia /tmp/out

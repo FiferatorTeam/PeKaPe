@@ -1,0 +1,35 @@
+'use strict';
+/* Odczyt numeru z pudła w telefonie (Tesseract), bez wysyłania zdjęć. */
+const OCR=(()=>{let W=null;
+ const js=async p=>{const r=await fetch('/www/ocr/'+p);if(!r.ok)throw Error(p);return r};
+ function simd(){try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){return false}}
+ async function start(){if(!window.Tesseract)await new Promise((o,x)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=o;s.onerror=()=>x(Error('ocr'));document.head.append(s)});
+  const[c,w,d]=await Promise.all([js(simd()?'tesseract-core-simd-lstm.wasm.js':'tesseract-core-lstm.wasm.js').then(r=>r.blob()),js('worker.min.js').then(r=>r.blob()),js('eng.bin').then(r=>r.blob())]);
+  const du=URL.createObjectURL(d),late=new Promise((_,x)=>setTimeout(()=>x(Error('ocr')),45000));
+  const t=await Promise.race([late,Tesseract.createWorker('eng',1,{workerPath:URL.createObjectURL(new Blob([c,'\n;(()=>{const f=self.fetch.bind(self);self.fetch=(u,o)=>f(/traineddata/.test(String(u))?'+JSON.stringify(du)+':u,o)})();self.TesseractCore=self.TesseractCore||self.TesseractCoreWASM;\n',w],{type:'application/javascript'})),workerBlobURL:false,langPath:'https://appassets.androidplatform.net/x',gzip:false,cacheMethod:'none',errorHandler:()=>{}})]);
+  await t.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',user_defined_dpi:'150'});return t}
+ const worker=()=>W||(W=start().catch(e=>{W=null;throw e}));
+ function box(f,w,h,r){const t=new Float32Array(f.length);for(let y=0;y<h;y++){let s=0,n=0;for(let x=-r;x<w;x++){if(x+r<w){s+=f[y*w+x+r];n++}if(x-r-1>=0){s-=f[y*w+x-r-1];n--}if(x>=0)t[y*w+x]=s/n}}for(let x=0;x<w;x++){let s=0,n=0;for(let y=-r;y<h;y++){if(y+r<h){s+=t[(y+r)*w+x];n++}if(y-r-1>=0){s-=t[(y-r-1)*w+x];n--}if(y>=0)f[y*w+x]=s/n}}}
+ // wycinek -> ciemny tekst na białym tle
+ function prep(im,r,h,bin){const k=h/r.h,w=Math.max(20,Math.min(2400,Math.round(r.w*k))),c=document.createElement('canvas'),P=24;let src=im,sr=r;if(k<.5){const m=document.createElement('canvas');m.width=Math.round(r.w*k*2);m.height=h*2;const g=m.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,r.x,r.y,r.w,r.h,0,0,m.width,m.height);src=m;sr={x:0,y:0,w:m.width,h:m.height}}
+  c.width=w+P*2;c.height=h+P*2;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(src,sr.x,sr.y,sr.w,sr.h,P,P,w,h);const D=g.getImageData(P,P,w,h),a=D.data,H=new Array(256).fill(0),G=new Uint8Array(w*h);
+  // wyrównanie oświetlenia (płaszczyzna na kanał), potem kanał barwny, który najlepiej oddziela napis od tła
+  const N=w*h,ch=[new Float32Array(N),new Float32Array(N),new Float32Array(N)],rad=Math.max(1,Math.round(k*.5));for(let c0=0;c0<3;c0++){const f=ch[c0];for(let i=0;i<N;i++)f[i]=a[i*4+c0];if(k>1||h>70)box(f,w,h,rad);let sx=0,sy=0,s0=0,vx=0,vy=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=f[y*w+x],u=x-(w-1)/2,t=y-(h-1)/2;s0+=v;sx+=u*v;sy+=t*v;vx+=u*u;vy+=t*t}const A=sx/vx,B=sy/vy;for(let y=0;y<h;y++)for(let x=0;x<w;x++)f[y*w+x]-=A*(x-(w-1)/2)+B*(y-(h-1)/2)}
+  let bs=-1;for(const[cr,cg,cb]of[[.3,.59,.11],[1,0,0],[0,1,0],[0,0,1],[.5,0,-.5],[.5,-.5,0]]){const f=new Float32Array(N);let lo=1e9,hi=-1e9;for(let i=0;i<N;i++){const v=f[i]=ch[0][i]*cr+ch[1][i]*cg+ch[2][i]*cb;if(v<lo)lo=v;if(v>hi)hi=v}const X=new Float64Array(256),m=255/Math.max(1,hi-lo);for(let i=0;i<N;i++)X[(f[i]-lo)*m|0]++;let S=0,S2=0;for(let i=0;i<256;i++){S+=i*X[i];S2+=i*i*X[i]}const V=S2/N-(S/N)**2;let w0=0,u0=0,z=0;for(let i=0;i<256;i++){w0+=X[i];if(!w0||w0>=N)continue;u0+=i*X[i];const p=w0/N,d=u0/w0-(S-u0)/(N-w0),e=p*(1-p)*d*d;if(p>.06&&p<.94&&e>z)z=e}const sc=z/Math.max(1,V)*Math.min(1,(hi-lo)/60);if(sc>bs){bs=sc;H.fill(0);for(let i=0;i<N;i++)H[G[i]=(f[i]-lo)*m|0]++}}
+  const q=f=>{let s=0;for(let i=0;i<256;i++){s+=H[i];if(s>=G.length*f)return i}return 255},lo=q(.02),hi=Math.max(lo+8,q(.98));
+  let sum=0,sB=0,wB=0,best=0,th=128;for(let i=0;i<256;i++)sum+=i*H[i];for(let i=0;i<256;i++){wB+=H[i];if(!wB)continue;const wF=G.length-wB;if(!wF)break;sB+=i*H[i];const m=sB/wB-(sum-sB)/wF,v=wB*wF*m*m;if(v>best){best=v;th=i}}
+  let dark=0;for(const v of G)if(v<=th)dark++;const inv=dark>G.length/2;
+  for(let i=0;i<G.length;i++){let v=bin?(G[i]<=th?0:255):Math.max(0,Math.min(255,(G[i]-lo)*255/(hi-lo)));if(inv)v=255-v;a[i*4]=a[i*4+1]=a[i*4+2]=v}g.putImageData(D,P,P);return c}
+ function trim(im,r){const h=60,k=h/r.h,w=Math.max(20,Math.min(1600,Math.round(r.w*k))),c=prep(im,r,h,1),d=c.getContext('2d').getImageData(24,24,w,h).data,R=new Float32Array(h),C=new Float32Array(w);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4]<128){R[y]++}
+  let m=0,by=0;for(let y=0;y<h;y++){const v=(R[y-1]||0)+R[y]+(R[y+1]||0);if(v>m){m=v;by=y}}m/=3;if(!m)return r;let a=by,b=by;while(a>0&&R[a-1]>m*.12)a--;while(b<h-1&&R[b+1]>m*.12)b++;if(b-a<8)return r;for(let y=a;y<=b;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4]<128)C[x]++;
+  let l=0,q=w-1;while(l<q&&C[l]<2)l++;while(q>l&&C[q]<2)q--;const p=(b-a)*.28,y0=Math.max(0,a-p),y1=Math.min(h,b+1+p),x0=Math.max(0,l-p),x1=Math.min(w,q+1+p);return{x:r.x+x0/k,y:r.y+y0/k,w:(x1-x0)/k,h:(y1-y0)/k}}
+ const CL={O:'0',Q:'0',D:'0',I:'1',L:'1',J:'1',Z:'2',S:'5',G:'6',B:'8'},can=c=>CL[c]||c;
+ function parse(t){const s=t.toUpperCase().replace(/[^A-Z0-9]/g,'');let b=null;
+  const digits=p=>{let d='';while(p<s.length&&d.length<4){const c=can(s[p]);if(!/\d/.test(c))break;d+=c;p++}return d};
+  for(const a of ATLAS){if(a.s==='Marathon'||a.s.length<4)continue;const n=a.s.toUpperCase().replace(/-/g,'');for(let i=0;i+n.length<=s.length;i++){let sub=0,con=0;for(let j=0;j<n.length;j++){const x=s[i+j],y=n[j];if(x!==y){if(can(x)===can(y))con++;else sub++}}if(sub>(n.length>=4?1:0))continue;const d=digits(i+n.length),ok=d.length>=2,sc=n.length*2-sub*6-con*.4+(ok?4+(d.length===3?1:0):0)-i*.15;if(!b||sc>b.sc)b={sc,s:a.s,no:a.s.toUpperCase()+(ok?'-'+d:''),full:ok&&!sub}}}
+  const m=s.match(/([ES][A-Z][0-9]{2,3})([0-9]{3})(?![0-9])/);if(m&&(!b||b.sc<11))b={sc:11,s:'',no:m[1]+'-'+m[2],full:false};
+  const u=s.replace(/./g,c=>can(c)).match(/9[0-9]51[0-9]{7,8}/);if(u&&(!b||b.sc<12))b={sc:12,s:'',no:u[0],uic:true,full:false};return b}
+ async function read(im,r){const t=await worker(),V={};let raw='';const q=trim(im,r);let mode='7';for(const[h,bin,z,pm]of[[56,0,q,'7'],[80,0,q,'7'],[44,0,q,'8'],[56,1,q,'7'],[64,0,r,'7'],[110,0,r,'7'],[38,0,q,'6'],[64,1,r,'8']]){if(pm!==mode){await t.setParameters({tessedit_pageseg_mode:pm});mode=pm}const{data}=await t.recognize(prep(im,z,h,bin));raw=raw||data.text.trim();const p=parse(data.text);if(!p)continue;const x=V[p.no]||(V[p.no]={...p,sc:0,c:0});x.sc+=p.sc+(data.confidence||0)/20;x.c++;if(p.full&&x.c>1)break}
+  if(mode!=='7')await t.setParameters({tessedit_pageseg_mode:'7'});
+  const o=Object.values(V).sort((a,b)=>b.sc-a.sc);return{best:o[0]||null,alt:o.slice(1,4).map(x=>x.no),raw}}
+ return{read,parse,worker}})();
