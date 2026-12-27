@@ -17,7 +17,7 @@ function setDay(d,all){DAY=d;TR=[];d.sh=[];
 function shape(i){if(i<0)return null;if(DAY.sh[i])return DAY.sh[i];const r=DAY.shapes[i],n=r.length/3;if(n<2)return null;const a=new Float64Array(n),o=new Float64Array(n),k=new Float64Array(n);let x=0,y=0,z=0;for(let j=0;j<n;j++){x+=r[j*3];y+=r[j*3+1];z+=r[j*3+2];a[j]=x/1e5;o[j]=y/1e5;k[j]=z/100}return DAY.sh[i]={a,o,k,n}}
 function at(s,km){let l=0,h=s.n-1;if(km<=s.k[0])return[s.a[0],s.o[0]];if(km>=s.k[h])return[s.a[h],s.o[h]];while(h-l>1){const m=l+h>>1;s.k[m]<=km?l=m:h=m}const q=s.k[h]-s.k[l],f=q>0?(km-s.k[l])/q:0;return[s.a[l]+(s.a[h]-s.a[l])*f,s.o[l]+(s.o[h]-s.o[l])*f]}
 /* Godziny danego pociągu po uwzględnieniu danych na żywo */
-function calc(t){if(t.w)return t;if(t.v===liveV&&t.S)return t;t.v=liveV;const f=t.f,S=[];
+function calc(t){if(t.v===liveV&&t.S)return t;t.v=liveV;const f=t.f,S=[];
  for(let i=0;i<f.length;i+=7)S.push({q:f[i],i:f[i+1],pa:t.b+f[i+2]*1e3,pd:t.b+f[i+3]*1e3,a:0,d:0,km:f[i+4],pl:f[i+5],tr:f[i+6],ok:false,cx:false});
  for(const s of S){s.a=s.pa;s.d=s.pd}
  const u=liveIx[t.id+'|'+t.iso]||liveNo[t.ag+'|'+t.no.split('/')[0]+'|'+t.iso];t.live=!!u;t.cx=!!(u&&u.cancelled);t.det=!!(u&&u.detour);t.delay=null;let lc=-1;
@@ -31,41 +31,41 @@ function calc(t){if(t.w)return t;if(t.v===liveV&&t.S)return t;t.v=liveV;const f=
   else if(n)t.delay=Math.round((n.d-n.pd)/MIN)}
  let p=0;for(const s of S){if(s.cx)continue;s.a=Math.max(s.a,p);s.d=Math.max(s.d,s.a);p=s.d}
  t.S=S;t.M=S.filter(s=>!s.cx);t.lc=lc;return t}
-function pos(t,n){if(t.w)return wPos(t,n);calc(t);const M=t.M;if(t.cx||M.length<2)return null;const L=M.length-1;if(n<M[0].d-10*MIN||n>M[L].a+3*MIN)return null;
+function pos(t,n){calc(t);const M=t.M;if(t.cx||M.length<2)return null;const L=M.length-1;if(n<M[0].d-10*MIN||n>M[L].a+3*MIN)return null;
  let i=0;while(i<L&&n>=M[i+1].a)i++;const A=M[i],B=M[i+1],run=!!B&&n>A.d,fr=run?(n-A.d)/Math.max(1,B.a-A.d):0;const s=shape(t.shp);let ll;
  if(s&&A.km>=0&&(!B||B.km>=0))ll=at(s,A.km+(B?(B.km-A.km)*fr:0));
  else{const p=DAY.stops[A.i],q=B?DAY.stops[B.i]:p;ll=[p[1]+(q[1]-p[1])*fr,p[2]+(q[2]-p[2])*fr]}
  if(!ll[0])return null;return{ll,i,run,A,B,v:run&&A.km>=0&&B.km>=0?Math.round((B.km-A.km)/((B.a-A.d)/36e5)):0}}
 const maybe=n=>TR.filter(t=>t.s0-15*MIN<n&&t.s1+240*MIN>n);
-const label=t=>t.w?t.lab:t.cat+' '+t.no,title=t=>t.w?t.nam:t.name.slice(t.no.length).trim();
-const cls=t=>{if(t.w&&t.delay==null)return t.cx?'bad':'wl';calc(t);return t.cx?'bad':t.delay==null?'no':t.delay<=5?'ok':t.delay<=15?'mid':'bad'};
-const dtxt=t=>{if(t.w)return wTxt(t);calc(t);return t.cx?'odwołany':t.delay==null?(t.live?'brak danych':'wg rozkładu'):t.delay<=0?'o czasie':'+'+t.delay+' min'};
+const label=t=>t.cat+' '+t.no,title=t=>t.name.slice(t.no.length).trim();
+const cls=t=>{calc(t);return t.cx?'bad':t.delay==null?'no':t.delay<=5?'ok':t.delay<=15?'mid':'bad'};
+const dtxt=t=>{calc(t);return t.cx?'odwołany':t.delay==null?(t.live?'brak danych':'wg rozkładu'):t.delay<=0?'o czasie':'+'+t.delay+' min'};
 const COL={IC:'#e2571a',KM:'#13803b',PR:'#b3202c',KS:'#1f5fae',KD:'#8a6a00',KW:'#8a4b12',SKM:'#b3202c',SKMT:'#20508e',LKA:'#a3254f',KML:'#1b4f8a',AR:'#137c88',RJ:'#8f6d00',LEO:'#2b2f36'};
-const col=t=>t.w?t.col:t.cat==='EIP'?'#0c2f6e':t.cat==='TLK'?'#7a0f96':t.cat==='EIC'?'#555c61':COL[t.ag]||'#44555c';
+const col=t=>t.cat==='EIP'?'#0c2f6e':t.cat==='TLK'?'#7a0f96':t.cat==='EIC'?'#555c61':COL[t.ag]||'#44555c';
 const tag=t=>`<span class="tag" style="background:${col(t)}">${esc(label(t))}</span>`;
-const far=t=>t.w?t.far:/^(IC|RJ|LEO)$/.test(t.ag);
+const far=t=>/^(IC|RJ|LEO)$/.test(t.ag);
 
 /* ---------- na żywo ---------- */
 let polling=false;
 const ixLive=(j,ix,no)=>{for(const u of j&&j.trip_updates||[]){ix[u.trip_id+'|'+u.start_date]=u;for(const n of u.numbers||[])no[u.agency_id+'|'+n+'|'+u.start_date]=u}};let polled=0,liveAt=0;
 async function poll(force){if(polling||!DAY||!(visible||force))return;polled=now();polling=true;try{const r=await fetch('/data/live.json');if(!r.ok)throw 0;const j=await r.json();LIVE=j;liveAt=now();liveIx={};liveNo={};
  ixLive(j,liveIx,liveNo);liveErr=''}catch(e){liveErr='Brak połączenia z danymi o opóźnieniach'}liveV++;polling=false;draw();if(sel)showTrain(sel,true)}
-function status(c){const ws=window.wStat&&wStat();if(ws)return $('#stat').innerText=ws;if(!DAY)return $('#stat').textContent='';let s=c+' '+pl(c,'pociąg','pociągi','pociągów')+' w trasie';if(liveErr)s+='\n'+liveErr;else if(LIVE){const m=Math.round((now()-Date.parse(LIVE.timestamp))/MIN);s+='\nOpóźnienia: '+(m<1?'przed chwilą':m<120?m+' min temu':'dane sprzed ponad 2 godzin')}else s+='\nŁaduję opóźnienia…';$('#stat').innerText=s}
+function status(c){if(!DAY)return $('#stat').textContent='';let s=c+' '+pl(c,'pociąg','pociągi','pociągów')+' w trasie';if(liveErr)s+='\n'+liveErr;else if(LIVE){const m=Math.round((now()-Date.parse(LIVE.timestamp))/MIN);s+='\nOpóźnienia: '+(m<1?'przed chwilą':m<120?m+' min temu':'dane sprzed ponad 2 godzin')}else s+='\nŁaduję opóźnienia…';$('#stat').innerText=s}
 const pl=(n,a,b,c)=>n===1?a:n%10>1&&n%10<5&&(n%100<12||n%100>14)?b:c;
 
 /* ---------- mapa ---------- */
-const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:3,maxZoom:18,worldCopyJump:true}).setView([52.1,19.4],6);
+const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:5,maxZoom:18}).setView([52.1,19.4],6);
 map.attributionControl.setPrefix('').addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · PKP PLK · GTFS: M. Kuranowski');
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
 const rr=L.canvas({padding:.3}),lines=NET.w.map(w=>{const p=[];let a=0,b=0;for(let i=0;i<w.length;i+=2){a+=w[i];b+=w[i+1];p.push([a/1e4,b/1e4])}return p});
 L.polyline(lines,{renderer:rr,color:'#35606e',weight:1.6,opacity:.55,interactive:false,smoothFactor:1.5}).addTo(map);
 const routeL=L.polyline([],{color:'#102a33',weight:5,opacity:.75,interactive:false}).addTo(map);let ptM=null;
 const cv=document.createElement('canvas');cv.style.cssText='position:absolute;pointer-events:none;z-index:650';map.getPanes().markerPane.appendChild(cv);let hits=[],lhits=[],GR=[],zooming=false;
-const CC={ok:'#16834f',mid:'#d98200',bad:'#c22a23',no:'#6b7c84',wl:'#1f6fb5'};
+const CC={ok:'#16834f',mid:'#d98200',bad:'#c22a23',no:'#6b7c84'};
 function show(t){if(filter==='frt')return false;if(filter==='far')return far(t);if(filter==='reg')return !far(t);if(filter==='late'){calc(t);return t.delay>5}return true}
-function draw(){if(!DAY&&!(window.WT&&WT.length)||zooming)return;const n=now(),z=map.getZoom(),sz=map.getSize(),r=window.devicePixelRatio||1;if(cv.width!==Math.round(sz.x*r)||cv.height!==Math.round(sz.y*r)){cv.width=Math.round(sz.x*r);cv.height=Math.round(sz.y*r);cv.style.width=sz.x+'px';cv.style.height=sz.y+'px'}
+function draw(){if(!DAY||zooming)return;const n=now(),z=map.getZoom(),sz=map.getSize(),r=window.devicePixelRatio||1;if(cv.width!==Math.round(sz.x*r)||cv.height!==Math.round(sz.y*r)){cv.width=Math.round(sz.x*r);cv.height=Math.round(sz.y*r);cv.style.width=sz.x+'px';cv.style.height=sz.y+'px'}
  L.DomUtil.setPosition(cv,map.containerPointToLayerPoint([0,0]));const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,sz.x,sz.y);hits=[];let c=0;const big=z>=10,rad=z<7?3.6:z<9?5:6.5;g.font='700 12px Roboto,sans-serif';g.textBaseline='middle';const list=[];
- for(const t of window.WT?maybe(n).concat(WT):maybe(n)){const p=pos(t,n);if(!p)continue;c++;if(!show(t)&&t!==sel)continue;const q=map.latLngToContainerPoint(p.ll);if(q.x<-60||q.y<-60||q.x>sz.x+60||q.y>sz.y+60)continue;list.push([t,p,q])}
+ for(const t of maybe(n)){const p=pos(t,n);if(!p)continue;c++;if(!show(t)&&t!==sel)continue;const q=map.latLngToContainerPoint(p.ll);if(q.x<-60||q.y<-60||q.x>sz.x+60||q.y>sz.y+60)continue;list.push([t,p,q])}
  list.sort((a,b)=>(a[0]===sel)-(b[0]===sel)||(a[0].delay||0)-(b[0].delay||0));
  /* pociągi w tym samym punkcie (na stacji znamy tylko stację, nie peron) tworzą jedną grupę */
  const G=[];if(big)for(const e of list){const o=G.find(o=>Math.hypot(o.x-e[2].x,o.y-e[2].y)<8);if(o)o.l.push(e);else G.push({x:e[2].x,y:e[2].y,l:[e]})}
@@ -83,7 +83,7 @@ function draw(){if(!DAY&&!(window.WT&&WT.length)||zooming)return;const n=now(),z
  status(c)}
 map.on('zoomstart',()=>{zooming=true;cv.style.display='none'}).on('zoomend',()=>{zooming=false;cv.style.display='';draw()}).on('move moveend resize',draw);
 map.on('click',e=>{if(pickCb)return pickDone(e.latlng);const p=e.containerPoint,lh=lhits.find(r=>p.x>=r[0]-4&&p.x<=r[0]+r[2]+4&&p.y>=r[1]&&p.y<r[1]+r[3]);if(lh)return Array.isArray(lh[4])?trainsAt(lh[4]):showTrain(lh[4]);const gr=GR.find(o=>o.l.length>1&&Math.hypot(o.x-p.x,o.y-p.y)<20);if(gr)return trainsAt(gr.l.map(e=>e[0]));let b=null,m=26;for(const[x,y,t]of hits){const d=Math.min(Math.hypot(x-p.x,y-p.y),Math.hypot((x-p.x)/2,y-22-p.y));if(d<m){m=d;b=t}}if(b)showTrain(b);else if(document.body.classList.contains('peek'))closeSheet()});
-map.on('contextmenu',e=>pickCb?pickDone(e.latlng):window.wOn&&wOn()?wBoard([e.latlng.lat,e.latlng.lng],'w tym miejscu'):passing(e.latlng,'w tym miejscu'));
+map.on('contextmenu',e=>pickCb?pickDone(e.latlng):passing(e.latlng,'w tym miejscu'));
 setInterval(()=>{if(visible&&view==='map')draw()},1000);
 
 /* ---------- co tu przejedzie ---------- */
@@ -99,7 +99,7 @@ function passing(ll,where){pt=ll;if(ptM)ptM.remove();ptM=L.circleMarker(ll,{radi
  sheet('<h2>Szukam pociągów…</h2>',true);setTimeout(()=>{const r=passes(ll.lat,ll.lng,1.5,now()-2*MIN,now()+2*36e5);
  sheet(`<h2>Co przejedzie ${where}</h2><div class="mut">Najbliższe 2 godziny, do 1,5 km od punktu. Godziny są szacowane, a pociągów towarowych tu nie widać.</div><div class="btns"><button class="yel" id="pz">Zaplanuj</button><button class="ghost" id="wh">Powiadamiaj o pociągach w tym miejscu</button></div><div style="margin-top:12px">${r.length?r.slice(0,40).map(x=>`<button class="card" style="background:var(--bg)" data-t="${TR.indexOf(x.t)}"><div class="row"><div>${tag(x.t)}<span class="b">${esc(title(x.t))}</span><div class="mut">do: ${esc(x.t.head)}</div></div><div style="text-align:right"><div class="b" data-in="${Math.round(x.at)}">${inTxt(x.at)}</div><div class="mut">ok. ${T(x.at)}</div><div class="d ${cls(x.t)}">${dtxt(x.t)}</div></div></div></button>`).join(''):'<div class="empty">W ciągu 2 godzin nic tędy nie jedzie. Możesz przytrzymać palec na innym miejscu mapy, najlepiej przy torach.</div>'}</div>`,true);$('#wh').onclick=()=>watchSheet([ll.lat,ll.lng]);$('#pz').onclick=()=>planSheet([ll.lat,ll.lng])},30)}
 /* Okno otwiera się od razu, żeby planować można było także w domu i bez zgody na położenie. */
-$('#near').onclick=()=>{if(window.wOn&&wOn()){const c=map.getCenter();return wBoard([c.lat,c.lng],'w pobliżu środka mapy')}const w=s=>{sheet(`<h2>Co przejedzie koło Ciebie</h2><div id="nw">${s}</div><div class="btns"><button class="yel" id="pz">Zaplanuj</button></div><div class="mut">Wybierzesz miejsce, dzień i godziny, a ja podpowiem najlepszą porę.</div>`,true);$('#pz').onclick=()=>planSheet()};w('Ustalam położenie…');navigator.geolocation.getCurrentPosition(p=>{if(!$('#nw')||!document.body.classList.contains('open'))return;passing(L.latLng(p.coords.latitude,p.coords.longitude),'koło Ciebie')},()=>{if($('#nw'))$('#nw').textContent='Nie znam Twojego położenia. Włącz lokalizację albo przytrzymaj palec na mapie w wybranym miejscu.'},{enableHighAccuracy:true,timeout:15e3,maximumAge:6e4})};
+$('#near').onclick=()=>{const w=s=>{sheet(`<h2>Co przejedzie koło Ciebie</h2><div id="nw">${s}</div><div class="btns"><button class="yel" id="pz">Zaplanuj</button></div><div class="mut">Wybierzesz miejsce, dzień i godziny, a ja podpowiem najlepszą porę.</div>`,true);$('#pz').onclick=()=>planSheet()};w('Ustalam położenie…');navigator.geolocation.getCurrentPosition(p=>{if(!$('#nw')||!document.body.classList.contains('open'))return;passing(L.latLng(p.coords.latitude,p.coords.longitude),'koło Ciebie')},()=>{if($('#nw'))$('#nw').textContent='Nie znam Twojego położenia. Włącz lokalizację albo przytrzymaj palec na mapie w wybranym miejscu.'},{enableHighAccuracy:true,timeout:15e3,maximumAge:6e4})};
 
 /* ---------- moje położenie ---------- */
 let meM=null,meC=null,meB=false;
@@ -150,7 +150,7 @@ function stockHtml(t){const v0=vagon(t),z=boczn(t),zs=z&&z!=='czekam'?z.p:[],fro
  const st=stock(t),zk=t.nr,nt=(bzErr[zk]?`Nie udało się odczytać z bocznica.eu${bzWhy[zk]?' ('+esc(bzWhy[zk])+')':''}. `:bzOk(BZ[zk])&&t.ag==='IC'?'bocznica.eu nie podaje pojazdu tego pociągu. ':'')+vwNote(t);return(st?`<h3>${st.h}</h3>${st.l.length===1?vcard(st.l[0]):chip(st.l)}`:'')+(nt?`<div class="mut" style="margin-top:8px">${nt}</div>`:'')}
 function stock(t){const v=DAY.veh[t.veh],ty=v?v[0]:'';if(t.cat==='EIP')return{h:'To jest',l:['ED250']};if(t.ag==='IC'){if(ty==='EMU')return{h:'Prawdopodobnie jeden z tych zespołów',l:['ED160','ED161','ED74']};return{h:'Lokomotywa: najczęściej jedna z tych',l:['EU160','EP09','EU07','EP07','EU200','EU44','SU160']}}
  const l=ATLAS.filter(a=>a.o.includes(t.ag)&&(ty==='DMU'?a.k==='szt':ty==='EMU'?a.k==='ezt':true)).map(a=>a.s);return l.length?{h:'Tabor, którym zwykle jeździ ten przewoźnik',l}:null}
-function showTrain(t,keep){if(t.w)return showW(t,keep);if(keep&&!document.body.classList.contains('open'))return;const n=now(),p=pos(t,n),y=keep?$('#body').scrollTop:0;sel=t;calc(t);const S=t.S,v=DAY.veh[t.veh],last=t.M[t.M.length-1];
+function showTrain(t,keep){if(keep&&!document.body.classList.contains('open'))return;const n=now(),p=pos(t,n),y=keep?$('#body').scrollTop:0;sel=t;calc(t);const S=t.S,v=DAY.veh[t.veh],last=t.M[t.M.length-1];
  const ag=DAY.ag[t.ag]||t.ag,nm=i=>esc(DAY.stops[i][0]);let w;if(t.cx)w='Pociąg odwołany';else if(p)w=p.run?`Jedzie: ${nm(p.A.i)} → ${nm(p.B.i)}`:`Stoi na stacji ${nm(p.A.i)}`;else w=t.M[0]&&n<t.M[0].d?`Odjedzie o ${T(t.M[0].d)} ze stacji ${nm(t.M[0].i)}`:last?`Dojechał do stacji ${nm(last.i)}`:'';
  const obs=LOG.filter(o=>o.no&&o.no===t.no&&o.ag===t.ag);
  const h=`<h2>${tag(t)}${esc(title(t))}</h2><div class="mut">${nm(S[0].i)} → ${nm(S[S.length-1].i)}<br>${esc(ag)}</div><div class="big">${w}</div>
@@ -179,12 +179,12 @@ function list(){const q=norm($('#find').value.trim()),el=$('#results');if(!DAY){
   h+=start+'Najbliższe 3 godziny na stacji</div>'+(d.slice(0,60).map(([e,t,s])=>`<button class="card" data-t="${TR.indexOf(t)}"><div class="row"><div>${tag(t)}<span class="b">${esc(title(t))}</span><div class="mut">do: ${esc(t.head)}<br>${esc(DAY.stops[s.i][0])}${s.pl?', peron '+esc(s.pl):''}</div></div><div style="text-align:right"><div class="b">${T(e)}</div><div class="d ${cls(t)}">${dtxt(t)}</div></div></div></button>`).join('')||'<div class="empty">Brak pociągów.</div>')}
  el.innerHTML=h||'<div class="empty">Nic nie pasuje. Sprawdź numer lub wpisz początek nazwy stacji.</div>'}
 /* wszystkie pociągi z jednego punktu mapy */
-function trainsAt(a){const q=a.filter(t=>t.w||TR.includes(t)).sort((x,y)=>x.s1-y.s1);if(!q.length)return;const p=pos(q[0],now()),nm=p?plName([L.latLng(p.ll).lat,L.latLng(p.ll).lng]):'';sheet(`<h2>${q.length} ${pl(q.length,'pociąg','pociągi','pociągów')} w tym miejscu</h2>${nm?`<div class="mut">${esc(nm)}</div>`:''}<div style="margin-top:12px">${q.map(li).join('')}</div>`,true)}
-const li=t=>t.w?wLi(t):`<button class="card" data-t="${TR.indexOf(t)}"><div class="row"><div>${tag(t)}<span class="b">${esc(title(t))}</span><div class="mut">${T(t.s0)} ${esc(DAY.stops[t.f[1]][0])} → ${esc(DAY.stops[t.f[t.f.length-6]][0])}${t.date!==DAY.date?' (wczoraj)':''}</div></div><div class="d ${cls(t)}">${dtxt(t)}</div></div></button>`;
+function trainsAt(a){const q=a.filter(t=>TR.includes(t)).sort((x,y)=>x.s1-y.s1);if(!q.length)return;const p=pos(q[0],now()),nm=p?plName([L.latLng(p.ll).lat,L.latLng(p.ll).lng]):'';sheet(`<h2>${q.length} ${pl(q.length,'pociąg','pociągi','pociągów')} w tym miejscu</h2>${nm?`<div class="mut">${esc(nm)}</div>`:''}<div style="margin-top:12px">${q.map(li).join('')}</div>`,true)}
+const li=t=>`<button class="card" data-t="${TR.indexOf(t)}"><div class="row"><div>${tag(t)}<span class="b">${esc(title(t))}</span><div class="mut">${T(t.s0)} ${esc(DAY.stops[t.f[1]][0])} → ${esc(DAY.stops[t.f[t.f.length-6]][0])}${t.date!==DAY.date?' (wczoraj)':''}</div></div><div class="d ${cls(t)}">${dtxt(t)}</div></div></button>`;
 let ft;$('#find').oninput=()=>{clearTimeout(ft);ft=setTimeout(list,180)};
 
 /* ---------- atlas ---------- */
-const KN={el:'Elektryczne',sp:'Spalinowe',ezt:'Zespoły elektryczne',szt:'Szynobusy',par:'Parowozy'};let ak='',ac='';const KRAJ=[['','Polska'],['US','USA'],['FI','Finlandia']];
+const KN={el:'Elektryczne',sp:'Spalinowe',ezt:'Zespoły elektryczne',szt:'Szynobusy',par:'Parowozy'};let ak='';
 function art(a,sm){const c=a.col||['#ddd','#888'],K='#102a33',cars=a.k==='ezt'||a.k==='szt'?a.cz||2:a.cz||1,wh=(x,y=52,r=5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${K}"/>`;let W,s='';
  if(a.k==='par'){W=150;const n=a.a.includes('E')?5:a.a.includes('D')?4:3;s=`<rect x="50" y="20" width="62" height="18" rx="8" fill="${c[0]}"/><rect x="36" y="10" width="20" height="32" fill="${c[0]}"/><rect x="40" y="15" width="10" height="9" fill="#cfe3ea"/><rect x="98" y="8" width="7" height="13" fill="${c[0]}"/><rect x="72" y="14" width="10" height="7" rx="3" fill="${c[0]}"/><rect x="4" y="20" width="28" height="22" fill="${c[0]}"/><rect x="4" y="42" width="116" height="4" fill="${c[1]}"/>`+[10,26].map(x=>wh(x)).join('')+[...Array(n)].map((_,i)=>`<circle cx="${50+i*13}" cy="49" r="6.4" fill="${c[1]}" stroke="${K}" stroke-width="1.6"/>`).join('')+wh(114)}
  else if(a.k==='el'||a.k==='sp'){const six=/Co/.test(a.a),one=x=>{let o=`<path d="M${x+5} 16h100l5 10v20H${x}V26z" fill="${c[0]}" stroke="${K}" stroke-width="1.5"/><rect x="${x+1}" y="35" width="108" height="6" fill="${c[1]}"/><path d="M${x+7} 19h9v9h-13zM${x+103} 19h-9v9h13z" fill="#29424c"/>`;for(let i=0;i<4;i++)o+=`<rect x="${x+27+i*15}" y="21" width="10" height="7" rx="1" fill="#52707b"/>`;if(a.k==='el')o+=`<path d="M${x+22} 16l9-7-9-6m-5 0h13" fill="none" stroke="${K}" stroke-width="1.6"/>`;const w=six?[14,26,38,72,84,96]:[18,34,76,92];return o+w.map(k=>wh(x+k)).join('')};
@@ -193,8 +193,8 @@ function art(a,sm){const c=a.col||['#ddd','#888'],K='#102a33',cars=a.k==='ezt'||
  else{const n=sm?Math.min(cars,3):cars,cw=58;W=n*cw+4;for(let i=0;i<n;i++){const x=2+i*cw,f=i===0,l=i===n-1;s+=`<path d="M${x+(f?12:0)} 18H${x+cw-1-(l?12:0)}${l?`l11 15v13`:'v28'}H${x}${f?'V33l12-15':'V18'}z" fill="${c[0]}" stroke="${K}" stroke-width="1.4"/><rect x="${x+(f?16:4)}" y="23" width="${cw-9-(f?12:0)-(l?12:0)}" height="8" rx="2" fill="#29424c"/><rect x="${x+1}" y="38" width="${cw-3}" height="4" fill="${c[1]}"/>`+wh(x+10,51,4)+wh(x+20,51,4)+wh(x+cw-22,51,4)+wh(x+cw-12,51,4);if(a.k==='ezt'&&i===(n>1?1:0))s+=`<path d="M${x+22} 18l9-7-9-6m-5 0h13" fill="none" stroke="${K}" stroke-width="1.5"/>`}}
  return`<svg class="art" viewBox="0 0 ${W} 60" aria-hidden="true"><path d="M0 58h${W}" stroke="#8fa2a9" stroke-width="2"/>${s}</svg>`}
 const dec=x=>String(x).replace('.',',');
-function atlas(){const raw=$('#afind').value.trim(),q=norm(raw).replace(/[\s-]+/g,'');$('#akinds').innerHTML=KRAJ.map(([k,n])=>`<button data-c="${k}" class="${k===ac?'on':''}">${n}</button>`).join('')+'<i class="sep"></i>'+[['','Wszystko'],...Object.entries(KN)].map(([k,n])=>`<button data-k="${k}" class="${k===ak?'on':''}">${n}</button>`).join('');
- let r=ATLAS.filter(a=>(a.cc||'')===ac&&(!ak||a.k===ak)),note='';if(q){const m=ATLAS.filter(a=>{const s=norm(a.s).replace(/-/g,'');return q.startsWith(s)}).sort((a,b)=>b.s.length-a.s.length);
+function atlas(){const raw=$('#afind').value.trim(),q=norm(raw).replace(/[\s-]+/g,'');$('#akinds').innerHTML=[['','Wszystko'],...Object.entries(KN)].map(([k,n])=>`<button data-k="${k}" class="${k===ak?'on':''}">${n}</button>`).join('');
+ let r=ATLAS.filter(a=>!ak||a.k===ak),note='';if(q){const m=ATLAS.filter(a=>{const s=norm(a.s).replace(/-/g,'');return q.startsWith(s)}).sort((a,b)=>b.s.length-a.s.length);
   if(m.length)r=[m[0],...ATLAS.filter(a=>a!==m[0]&&norm(a.s).startsWith(norm(m[0].s)))];else r=ATLAS.filter(a=>norm(a.s+' '+a.n+' '+a.mk).replace(/[\s-]+/g,'').includes(q));
   const u=uic(raw);if(u){note=u;r=[]}else if(!r.length)note=guess(raw)}
  const nq=raw.replace(/\s+/g,' ').toUpperCase(),can=q&&!r.length&&cusKey(nq)&&!uic(raw);$('#atlas').innerHTML=(note?`<div class="card">${note}</div>`:'')+`<button class="ghost" id="oadd" style="margin:0 0 12px">${can?'Dodaj „'+esc(nq)+'” do atlasu':'+ Dodaj pozycję'}</button>`+r.map(a=>`<button class="card" data-s="${esc(a.s)}"><div class="row"><div><div class="b" style="font-size:18px">${esc(a.s)}</div><div class="mut">${a.au?'dodane automatycznie<br>':a.own?'dodane ręcznie<br>':''}${esc(a.n||a.mk||KN[a.k])}${a.v?'<br>'+a.v+' km/h':''}</div></div><div class="art-s">${thumb(a)}</div></div></button>`).join('')+(q?'':'<p class="mut" id="phn" style="padding:4px 8px"></p><p class="mut" style="padding:4px 8px">Dane są poglądowe i mogą zawierać błędy. Zdjęcia pochodzą z Wikimedia Commons. Są dobierane automatycznie, więc czasem trafi się nieodpowiednie. Strzałkami na zdjęciu wybierzesz inne.</p>');phNote();$('#oadd').onclick=()=>ownForm(null,can?nq:'');$$('#atlas [data-s]').forEach(e=>io.observe(e))}
@@ -204,7 +204,7 @@ function uic(s){const d=s.replace(/\D/g,'');if(d.length<11||d.length>12)return''
 let sheetA=null;function showA(s){const a=ATLAS.find(x=>x.s===s);if(!a)return;sheetA=s;const g=[['Prędkość maksymalna',a.v&&a.v+' km/h'],['Moc',a.p&&a.p.toLocaleString('pl-PL')+' kW'],['Masa',a.m&&dec(a.m)+' t'],['Długość',a.l&&dec(a.l)+' m'],['Układ osi',a.a],['Człony',(a.k==='ezt'||a.k==='szt'||a.cz)&&a.cz],['Lata produkcji',a.y],['Zbudowano',a.c&&a.c.toLocaleString('pl-PL')+' szt.']].filter(x=>x[1]);
  const ob=LOG.filter(o=>o.loco&&norm(o.loco).replace(/[\s-]/g,'').startsWith(norm(a.s).replace(/-/g,'')));const own=a.o.map(o=>({towarowe:'przewoźnicy towarowi',zabytek:'pojazdy zabytkowe',WKD:'WKD',IC:'PKP Intercity',PR:'Polregio',KM:'Koleje Mazowieckie',KS:'Koleje Śląskie',KD:'Koleje Dolnośląskie',KW:'Koleje Wielkopolskie',SKM:'SKM Warszawa',SKMT:'SKM Trójmiasto',SKPL:'SKPL',LKA:'ŁKA',KML:'Koleje Małopolskie',AR:'Arriva'}[o]||o)).join(', ');
  sheet(`<h2>${esc(a.s)}${a.n?' „'+esc(a.n)+'”':''}</h2><div class="mut">${KN[a.k]}${a.mk?', '+esc(a.mk):''}</div><div id="gal" style="margin:16px 0">${art(a)}</div>${a.t?`<p style="white-space:pre-line">${esc(a.t)}</p>`:''}<div class="grid">${g.map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}${g.length%2?'<div></div>':''}</div>${own?`<div class="mut">Gdzie spotkasz: ${esc(own)}</div>`:''}<div id="whr"></div>${a.au?`<div class="mut" style="margin-top:8px">Pozycja dodana automatycznie.${a.src?' Opis i dane: Wikipedia, CC BY-SA 4.0. Mogą dotyczyć całego typu, nie tylko tej serii.':' Szczegółów na razie brak. Możesz je dopisać.'}</div>`:''}<div class="btns"><button class="yel" id="aobs">Widzę ten pojazd</button>${a.own?'<button class="ghost" id="aedt">Popraw lub usuń</button>':''}</div>${ob.length?`<h3>Twoje obserwacje: ${ob.length}</h3>${ob.slice(0,30).map(o=>`<button class="lnk" ${o.vid?`data-p="${esc(o.id)}"`:`data-o="${esc(o.id)}"`}>${o.vid?'▶ ':''}${esc(o.loco)} <span class="mut">${dfmt.format(o.ts)}</span></button>`).join('')}`:''}<h3>Parametry i historia</h3><div id="art"></div><h3>Własne linki</h3><div id="lks"></div>`);linkBox(a);artBox(a);if(window.whereBox)whereBox(a);if(a.au&&!a.src&&window.autoMore)autoMore(a.s);const ed=$('#aedt');if(ed)ed.onclick=()=>ownForm(a);$('#aobs').onclick=()=>form({loco:a.s+'-'});gallery(a)}
-$('#afind').oninput=atlas;$('#akinds').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.c!=null)ac=b.dataset.c;else ak=b.dataset.k;$('#afind').value='';atlas()}};
+$('#afind').oninput=atlas;$('#akinds').onclick=e=>{const b=e.target.closest('button');if(b){ak=b.dataset.k;$('#afind').value='';atlas()}};
 
 /* ---------- zdjęcia z Wikimedia Commons ---------- */
 const ALT={Marathon:'111Ed'},NOPE=/wn[eę]trze|kabin|interior|cab(in)? |cockpit|pulpit|fotel|seat|tablic|logo|plan |schem|diagram|drawing|model|map(a|\b)|toalet|toilet|silnik|engine|w[oó]zek|bogie|zegar|accident|wypadek|crash|katastrof/i;
@@ -221,7 +221,7 @@ const hidOf=s=>Object.keys(HID).filter(k=>HID[k].h&&(k.startsWith(s+'|')||(k.sta
 const putBack=(s,f)=>{const x=PH[s];if(f&&x&&!x.l.some(y=>y.p===f.p)&&x.l.length<19)x.l.push(f)};
 /* gotowe = nie trzeba pytać Wikimedia; gdy ktoś usunął wszystkie znalezione, szukam kolejnych */
 const phReady=s=>phOk(PH[s])&&(PH[s].l.length?web(s).length>0:PH[s].q===2);
-const PHX={'F40PH-3C':{q:'F40PH',x:' MBTA',c:/MBTA|F40PH/i},GP40MC:{c:/MBTA|GP40/i},HSP46:{c:/HSP46|MBTA/i},'ALC-42':{c:/Charger|ALC-42|Amtrak/i},'SC-44':{c:/Charger|SC-44|Amtrak/i},P42DC:{c:/P42DC|Genesis|Amtrak/i},'ACS-64':{c:/ACS-64|Amtrak/i},Acela:{c:/Acela/i},Vectron:{c:/vectron/i},'ČD 754':{q:'754',x:' "Class 754"',y:'"Class 754"',c:/class 754|rada 754|T ?478\.4/i}};
+const PHX={Vectron:{c:/vectron/i},'ČD 754':{q:'754',x:' "Class 754"',c:/class 754|rada 754|T ?478\.4/i}};
 /* Szukam po kolei: w tytułach plików, w opisach i kategoriach, a na końcu w artykule Wikipedii o tym typie. */
 async function findPh(s){if(phReady(s))return PH[s];const X=PHX[s]||{},q=X.q||ALT[s]||s,re=q.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&').replace(/-/g,'[-_ ]?'),num=new RegExp('(^|[^a-z0-9])'+re+'[a-z]{0,2}[-_ .]*\\d{2,4}(?!\\d)','i'),tok=new RegExp('(^|[^a-z0-9])'+re+'($|[^a-z0-9])','i'),o=[],seen={};
  const ask=async(host,extra,judge,add)=>{const r=await fetch(`https://${host}/w/api.php?`+new URLSearchParams({action:'query',format:'json',origin:'*',prop:'imageinfo|categories',cllimit:'max',iiprop:'url|mime|size|extmetadata',iiurlwidth:960,iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl|Categories',...extra}));if(!r.ok)throw Error(r.status);const j=await r.json();if(j.error)throw Error(j.error.code);
@@ -230,7 +230,7 @@ async function findPh(s){if(phReady(s))return PH[s];const X=PHX[s]||{},q=X.q||AL
    const f={u:i.thumburl,w:i.width,p:i.descriptionurl,t,a:(v('Artist')||'autor na stronie zdjęcia').slice(0,90),c:v('LicenseShortName')||'licencja na stronie zdjęcia',k:k+add+(p.index||0)};if(k>=1e4)f.y=1;o.push(f)}},rail=c=>RAIL.test(c)||(X.c&&X.c.test(c));
  const srch=x=>({generator:'search',gsrnamespace:6,gsrlimit:40,gsrsearch:x+' filetype:bitmap'});
  await ask('commons.wikimedia.org',srch(`intitle:"${q}"`+(X.x||'')),(t,c,n)=>(tok.test(t)||n)&&(rail(c)||(n&&!c.trim()))?(n?0:100):null,0);
- if(o.length<3&&q.length>2)try{await ask('commons.wikimedia.org',srch(X.y||`"${q}"`+(X.x||'')),(t,c,n)=>rail(c)&&(X.y?X.c.test(c):tok.test(c)||n||tok.test(t))?0:null,300)}catch(e){}
+ if(o.length<3&&q.length>2)try{await ask('commons.wikimedia.org',srch(X.x?X.x.trim():`"${q}"`),(t,c,n)=>rail(c)&&(X.c?X.c.test(c):tok.test(c)||n||tok.test(t))?0:null,300)}catch(e){}
  if(!o.length)try{const A=ATLAS.find(a=>a.s===s)||{};let T=A.src||WIKI[s];if(!T){await wikiFind();T=WK.m[s]}if(typeof T==='string'&&T)await ask('pl.wikipedia.org',{generator:'images',gimlimit:50,titles:T},(t,c,n)=>/\b(map|mapa|herb|flag|logo|portrait)\b/i.test(t)?null:n||tok.test(t)?0:rail(c+' '+t)?1e4:null,600)}catch(e){}
  o.sort((a,b)=>a.k-b.k);PH[s]={at:now(),q:2,l:o.filter(f=>!isHid(s,f)).slice(0,12),n:0};savePH();return PH[s]}
 /* Zdjęcia do całego atlasu dobieram w tle, po jednej serii, żeby nie obciążać Wikimedia. */

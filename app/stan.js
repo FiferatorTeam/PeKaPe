@@ -4,7 +4,7 @@
  const URLS=['https://raw.githubusercontent.com/FiferatorTeam/PeKaPe/main/stan.json','https://fiferatorteam.github.io/PeKaPe/stan.json'],g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},WER=/^\d{1,4}(\.\d{1,4}){1,3}$/;
  const older=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)<(y[i]||0);return false};
  /* Przyjmujemy tylko znane pola we właściwej postaci; plik z błędem zostawia ostatni dobry stan. */
- const clean=j=>{if(!j||typeof j!=='object'||typeof j.blokada!=='boolean')throw Error('zly plik');const t=x=>typeof x==='string'?x.trim().slice(0,400):'';return{blokada:j.blokada,min:WER.test(t(j.najstarsza_wersja))?t(j.najstarsza_wersja):'',wyl:Array.isArray(j.wylacz)?j.wylacz.filter(x=>['bocznica','vagonweb','finlandia','boston','amtrak'].includes(x)):[],msg:t(j.komunikat)}};
+ const clean=j=>{if(!j||typeof j!=='object'||typeof j.blokada!=='boolean')throw Error('zly plik');const t=x=>typeof x==='string'?x.trim().slice(0,400):'';return{blokada:j.blokada,min:WER.test(t(j.najstarsza_wersja))?t(j.najstarsza_wersja):'',wyl:Array.isArray(j.wylacz)?j.wylacz.filter(x=>x==='bocznica'||x==='vagonweb'):[],msg:t(j.komunikat)}};
  let S={blokada:false,min:'',wyl:[],msg:''},last=0,busy=false,shown='';try{const c=JSON.parse(g('stan'));if(c&&Array.isArray(c.wyl))S=c}catch(e){}
  const www=()=>document.documentElement.classList.contains('www'),me=()=>{try{return(String(Native.version()).match(/^\d+(\.\d+)+/)||[''])[0]}catch(e){return''}};
  const why=()=>S.blokada?'stop':!www()&&S.min&&me()&&older(me(),S.min)?'stara':'';

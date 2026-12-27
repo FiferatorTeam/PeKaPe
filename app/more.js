@@ -3,7 +3,7 @@
 const geo=ms=>new Promise((o,x)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>o([p.coords.latitude,p.coords.longitude]),x,{enableHighAccuracy:true,timeout:ms||15e3,maximumAge:6e4}):x(Error('geo')));
 const okLL=l=>Array.isArray(l)&&l.length===2&&l.every(v=>typeof v==='number'&&isFinite(v));
 function nearSt(l){let b=null,m=1e9;for(const s of NET.s){const d=dist(l[0],l[1],s[1],s[2]);if(d<m){m=d;b=s}}return b&&m<40?[b[0],m]:null}
-const plName=l=>{const s=nearSt(l);return s&&s[1]<60?(s[1]<.35?s[0]:`${s[0]}, ${String(s[1].toFixed(1)).replace('.',',')} km od stacji`):l.map(v=>v.toFixed(4)).join(', ')};
+const plName=l=>{const s=nearSt(l);return s?(s[1]<.35?s[0]:`${s[0]}, ${String(s[1].toFixed(1)).replace('.',',')} km od stacji`):l.map(v=>v.toFixed(4)).join(', ')};
 const wp=t=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(t).map(p=>[p.type,p.value]));
 const toL=t=>{const p=wp(t);return`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`},ymdOf=t=>{const p=wp(t);return p.year+p.month+p.day};
 const fromL=s=>{const m=String(s).match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);return m?base(m[1]+m[2]+m[3])+(+m[4]*60+ +m[5])*MIN:null};
@@ -107,7 +107,7 @@ function wikiFind(){if(now()-WK.at<30*864e5)return Promise.resolve();return wkP|
   for(const p of Object.values(q.pages||{}))if(!('missing'in p)&&!('invalid'in p)&&/lokomotyw|parowoz|parowóz|zespoły trakcyjne|zespół trakcyjny|tabor kolejowy/i.test((p.categories||[]).map(c=>c.title).join('|')))ok[p.title]=1;
   const m={};for(const s in WIKQ)for(let t of WIKQ[s]){for(let i=0;i<4&&mv[t];i++)t=mv[t];if(ok[t]){m[s]=t;break}}WK={at:now(),m};try{localStorage.setItem('wiki2',JSON.stringify(WK))}catch(e){}})().finally(()=>wkP=null))}
 function artBox(a){const el=$('#art');if(!el)return;const show=()=>{const t=a.src||WIKI[a.s]||(typeof WK.m[a.s]==='string'?WK.m[a.s]:''),R=[];if(t)R.push([t,'Wikipedia, dane techniczne i historia',wurl(t)]);else R.push([`Szukaj „${a.s}” w Wikipedii`,'Wyniki wyszukiwania','https://pl.wikipedia.org/w/index.php?'+new URLSearchParams({search:a.s+' '+({el:'lokomotywa',sp:'lokomotywa spalinowa',ezt:'elektryczny zespół trakcyjny',szt:'wagon spalinowy',par:'parowóz'})[a.k],ns0:1,fulltext:1})]);
-  if(WIKEN[a.s])R.push([WIKEN[a.s],'Wikipedia po angielsku',wurl(WIKEN[a.s],'en')]);if(!a.cc)R.push([WIKL[a.k],'Porównanie wszystkich serii, Wikipedia',wurl(WIKL[a.k])]);
+  if(WIKEN[a.s])R.push([WIKEN[a.s],'Wikipedia po angielsku',wurl(WIKEN[a.s],'en')]);R.push([WIKL[a.k],'Porównanie wszystkich serii, Wikipedia',wurl(WIKL[a.k])]);
   el.innerHTML=R.map(r=>`<button class="lnk lk2" data-u="${esc(r[2])}"><span class="b">${esc(r[0])}</span><span class="mut">${esc(r[1])}</span></button>`).join('');el.onclick=e=>{const b=e.target.closest('[data-u]');if(b)url(b.dataset.u)}};
  show();if(!a.src&&!WIKI[a.s]&&!WK.m[a.s])wikiFind().then(()=>{if(el.isConnected&&WK.m[a.s])show()}).catch(()=>{})}
 
