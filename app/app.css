@@ -59,6 +59,8 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}.two{d
 #ver{margin-top:4px;font-size:13px;line-height:1.45;opacity:.85}#ver:empty{display:none}
 #oadd{background:#fff;box-shadow:0 1px 4px #102a3330}
 
+#wrl{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:12px;width:48px;height:48px;padding:0;margin:0 0 10px auto;box-shadow:0 2px 10px #102a3350}#wrl svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8}#akinds .sep{flex:0 0 1px;background:#ffffff55;margin:8px 2px}.d.wl{color:#1f6fb5}
+
 #blk,#blkbar{display:none}
 .blk #blk{display:flex;position:fixed;inset:0;z-index:2100;background:#102a33;color:#fff;overflow:auto;padding:24px}
 #blk>div{margin:auto;max-width:420px;width:100%}#blk h2{font-size:28px;margin:0 0 12px;color:#fff}#blk p{font-size:17px;line-height:1.45;margin:0 0 14px;white-space:pre-line}#blk .mut{color:#b9c8cd;font-size:15px}
