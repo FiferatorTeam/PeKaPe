@@ -25,3 +25,19 @@
    if(POL.test(s)){if(put(s,{k:KIND(s),w:'PKP Intercity'})){toast(`Dodano do atlasu: ${s}. Szukam danych i zdjęć…`,5e3);setTimeout(redraw,0)}more(s)}else if(/\d{3}/.test(s))more(s)}};
  const wyl=x=>!!(window.wylaczone&&wylaczone(x));
 })();
+
+/* ---------- gdzie jest teraz ta seria: pociągi, których pojazd aplikacja już zna ---------- */
+(()=>{let all=false,cur='';
+ /* Pewne: Pendolino w EIP i numer wpisany dziś w vagonWEB. Reszta to plan zapisany w telefonie po otwarciu pociągu. */
+ function kit(t){if(t.ag!=='IC')return null;if(t.cat==='EIP')return{l:['ED250'],w:'zawsze Pendolino'};const v=window.vagon(t),z=BZ[t.nr];if(v&&v!=='czekam'){const r=v.a.filter(x=>x[0]===t.iso).map(x=>x[1]);if(r.length)return{l:r.map(n=>serie(n)||n.split('-')[0]),w:'widziano dziś '+r.join(', ')};if(v.p.length)return{l:v.p,w:'według planu'}}
+  return!(window.wylaczone&&wylaczone('bocznica'))&&bzOk(z,60)&&z.p.length?{l:z.p,w:'według planu'}:null}
+ function find(a){const n=now(),on=[],soon=[];let known=0,ic=0;for(const t of TR){if(t.ag!=='IC')continue;calc(t);const S=t.S,b=S[0].d,e=S[S.length-1].a;if(e<n||t.cx)continue;ic++;const k=kit(t);if(!k)continue;known++;if(!k.l.some(s=>{const q=kin(s);return q&&q.a===a}))continue;const p=b<=n?pos(t,n):null;if(p)on.push({t,k,p,x:e});else if(b>n&&b<n+12*36e5)soon.push({t,k,x:b})}
+  on.sort((x,y)=>x.x-y.x);soon.sort((x,y)=>x.x-y.x);return{on,soon,known,ic}}
+ const place=p=>p.run?`między ${DAY.stops[p.A.i][0]} a ${DAY.stops[p.B.i][0]}`:`stoi: ${DAY.stops[p.A.i][0]}`;
+ const row=(x,on)=>`<button class="card whc" data-i="${TR.indexOf(x.t)}"><div class="row"><div>${tag(x.t)}<span class="b">${esc(title(x.t))}</span><div class="mut">${esc(DAY.stops[x.t.f[1]][0])} → ${esc(DAY.stops[x.t.f[x.t.f.length-6]][0])}<br>${on?esc(place(x.p)):'odjazd '+T(x.x)}<br>${esc(x.k.w)}</div></div><div class="d ${cls(x.t)}">${on?dtxt(x.t):''}</div></div></button>`;
+ function draw(a){const e=$('#whr');if(!e||!DAY)return;if(!a.o.includes('IC')&&!a.au&&!TR.some(t=>{const k=t.ag==='IC'&&kit(t);return k&&k.l.some(s=>{const q=kin(s);return q&&q.a===a})})){e.innerHTML='';return}
+  const src=!dead()&&!!(Native.bocznica||Native.vagonPage),r=find(a);if(!src&&!r.on.length&&!r.soon.length){e.innerHTML='';return}const m=all?1e3:4,on=r.on.slice(0,m),so=r.soon.slice(0,m),more=r.on.length+r.soon.length-on.length-so.length;
+  const h=`<h3>Teraz w trasie${r.on.length?': '+r.on.length:''}</h3>${on.length?on.map(x=>row(x,1)).join(''):'<div class="mut">Nie znam teraz pociągu z tym pojazdem.</div>'}${so.length?'<h3>Wyruszą później</h3>'+so.map(x=>row(x,0)).join(''):''}${more?`<button class="ghost" id="whm" style="width:100%">Pokaż jeszcze ${more}</button>`:''}${a.s==='ED250'||!src?'':`<div class="mut" style="margin:8px 0 4px">Znam pojazdy ${r.known} z ${r.ic} ${pl(r.ic,'pociągu','pociągów','pociągów')} PKP Intercity, które dziś jeszcze jadą. Każdy otwarty pociąg IC powiększa tę listę. W dniu jazdy może przyjechać inny pojazd.</div>`}`;
+  if(e._h===h)return;e._h=h;e.innerHTML=h;e.querySelectorAll('.whc').forEach(b=>b.onclick=()=>{const t=TR[+b.dataset.i];if(!t)return;closeSheet();go('map');showTrain(t);const c=$('#cen');if(c)c.onclick()});const w=$('#whm');if(w)w.onclick=()=>{all=true;draw(a)}}
+ window.whereBox=a=>{all=false;cur=a.s;draw(a)};
+ setInterval(()=>{if(!visible||!document.body.classList.contains('open')||sheetA!==cur)return;const a=ATLAS.find(x=>x.s===cur);if(a&&$('#whr'))draw(a)},2e4)})();
