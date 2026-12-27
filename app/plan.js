@@ -12,7 +12,7 @@ function bestWin(ts,from,to,W,busy){let b=null;const try1=s=>{const e=Math.min(t
 async function planRun(d,from,to){const c=await era(d);return inEra(c,()=>{const P=PN.ll,all=TR;try{TR=all.filter(t=>t.s0<=to&&t.s1>=from-4*36e5&&nearTrip(t,P,PLR+.3));return passes(P[0],P[1],PLR,from,to).filter(x=>x.at<=to).map(x=>{const S=x.t.S;return{at:x.at,k:x.t.ag==='IC'&&x.t.cat!=='EIP'&&!x.t.cx?vwKey(x.t):'',iso:x.t.iso,nr:x.t.nr,tag:tag(x.t),name:title(x.t),rel:DAY.stops[S[0].i][0]+' → '+DAY.stops[S[S.length-1].i][0]}})}finally{TR=all}})}
 /* ---------- rzadkie lokomotywy ---------- */
 /* 2 = bardzo rzadka (kilka do kilkunastu sztuk), 1 = rzadziej spotykana, 0 = zwykła */
-const RAR={EP05:2,EP08:2,EU44:2,SU160:2,SU42:2,SU45:2,SU46:2,SM42:2,EU06:2,ET22:2,EP09:1,EU200:1,ED74:1,ED161:1},rarity=s=>RAR[s]!=null?RAR[s]:ATLAS.some(a=>a.s===s)?0:1;
+const RAR={'ČD 754':2,'754':2,Vectron:1,'193':1,EP05:2,EP08:2,EU44:2,SU160:2,SU42:2,SU45:2,SU46:2,SM42:2,EU06:2,ET22:2,EP09:1,EU200:1,ED74:1,ED161:1},rarity=s=>RAR[s]!=null?RAR[s]:ATLAS.some(a=>a.s===s)?0:1;
 /* najrzadszy pojazd danego kursu: numer z tego dnia, potem plan, potem ostatnie przejazdy */
 /* odczyt z vagonWEB, a gdy go brak, z bocznica.eu */
 const known=x=>vwOk(VW[x.k],7)&&(VW[x.k].p.length||VW[x.k].a.length||!bzOk(BZ[x.nr],7))?VW[x.k]:bzOk(BZ[x.nr],7)&&!(window.wylaczone&&wylaczone('bocznica'))?{p:BZ[x.nr].p,a:[]}:null;

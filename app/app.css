@@ -65,6 +65,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}.two{d
 #blk button{display:block;width:100%;min-height:52px;margin-top:10px;border-radius:10px;font-size:17px;font-weight:600}#blk .ghost{background:transparent;color:#fff;border:1px solid #6d868f}
 .blkj #blk,.blkj nav,.blkj #load{display:none!important}.blkj #blkbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:950;background:#102a33;color:#fff;align-items:center;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 #blkbar button{min-height:44px;padding:0 18px;border-radius:10px;background:#f7c948;color:#102a33;font-weight:700;border:0}
+.uerr{color:#b3261e;font-weight:600}#blk .uerr{color:#ffb4ab}.ubar{height:10px;border-radius:5px;background:#8a9ba166;overflow:hidden;margin:6px 0 14px}.ubar i{display:block;height:100%;background:#f7c948}
 
 /* wersja do przeglądarki */
 .www #bell,.www #a3,.www #segs [data-g=film],.www #syc,.www #wh{display:none!important}
