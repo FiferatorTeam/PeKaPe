@@ -128,7 +128,7 @@ function vagonGot(s){const p=s.split(';'),k=p[0];delete vwWait[k];if(p[1]==='ok'
  if(window.rareDraw)rareDraw();
  if(sel&&sel.ag==='IC'&&vwKey(sel)===k&&document.body.classList.contains('open')&&$('#vwb'))showTrain(sel,true)}
 /* gdy odczyt w tle się nie udał, można otworzyć stronę i odczytać z niej */
-const vwRead=t=>t.cat!=='EIP'&&!dead()&&!!Native.vagonPage&&vwKeyOk(vwKey(t))&&!vwBusy(vwKey(t))&&!(vwOk(VW[vwKey(t)],60)&&(VW[vwKey(t)].p.length||VW[vwKey(t)].a.length));
+const vwRead=t=>!(window.wylaczone&&wylaczone('vagonweb'))&&t.cat!=='EIP'&&!dead()&&!!Native.vagonPage&&vwKeyOk(vwKey(t))&&!vwBusy(vwKey(t))&&!(vwOk(VW[vwKey(t)],60)&&(VW[vwKey(t)].p.length||VW[vwKey(t)].a.length));
 const vwNote=t=>{const k=vwKey(t);return t.ag!=='IC'||t.cat==='EIP'||dead()?'':vwErr[k]&&!vwOk(VW[k],60)?`Nie udało się odczytać lokomotywy z vagonWEB${vwWhy[k]?' ('+esc(vwWhy[k])+')':''}.`:vwOk(VW[k])?'vagonWEB nie podaje lokomotywy tego pociągu.':vwKeyOk(k)?'Dotknij „Odczytaj z vagonWEB”, a sprawdzę, która jest w planie.':''};
 const dash8=d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6),dm=d=>(+d.slice(8))+'.'+d.slice(5,7);
 /* ---------- wersja próbna: seria z bocznica.eu, jedna strona po otwarciu karty pociągu ---------- */

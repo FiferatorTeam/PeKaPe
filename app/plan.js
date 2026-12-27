@@ -15,10 +15,10 @@ async function planRun(d,from,to){const c=await era(d);return inEra(c,()=>{const
 const RAR={EP05:2,EP08:2,EU44:2,SU160:2,SU42:2,SU45:2,SU46:2,SM42:2,EU06:2,ET22:2,EP09:1,EU200:1,ED74:1,ED161:1},rarity=s=>RAR[s]!=null?RAR[s]:ATLAS.some(a=>a.s===s)?0:1;
 /* najrzadszy pojazd danego kursu: numer z tego dnia, potem plan, potem ostatnie przejazdy */
 /* odczyt z vagonWEB, a gdy go brak, z bocznica.eu */
-const known=x=>vwOk(VW[x.k],7)&&(VW[x.k].p.length||VW[x.k].a.length||!bzOk(BZ[x.nr],7))?VW[x.k]:bzOk(BZ[x.nr],7)?{p:BZ[x.nr].p,a:[]}:null;
+const known=x=>vwOk(VW[x.k],7)&&(VW[x.k].p.length||VW[x.k].a.length||!bzOk(BZ[x.nr],7))?VW[x.k]:bzOk(BZ[x.nr],7)&&!(window.wylaczone&&wylaczone('bocznica'))?{p:BZ[x.nr].p,a:[]}:null;
 function rareOf(x){const v=known(x);if(!v)return null;const real=v.a.filter(y=>y[0]===x.iso),c=[];if(real.length)real.forEach(y=>c.push({s:serie(y[1])||y[1].split('-')[0],n:y[1],w:0,why:'widziana tego dnia'}));else{v.p.forEach(s=>c.push({s,n:s,w:1,why:'według planu'}));v.a.slice(0,6).forEach(y=>{const s=serie(y[1])||y[1].split('-')[0];if(!v.p.includes(s))c.push({s,n:s,w:2,why:'może się trafić, '+dm(y[0])+' jechała '+y[1]})})}
  return c.map(y=>({...y,r:rarity(y.s)})).filter(y=>y.r>0).sort((a,b)=>b.r-a.r||a.w-b.w)[0]||null}
-function rarePanel(R,from,to,run){const el=$('#prr');if(!el||dead()||!Native.vagonPage)return;const T0=R.filter(x=>x.k&&vwKeyOk(x.k));if(!T0.length)return;const keys=[...new Set(T0.map(x=>x.k))];let all=false;
+function rarePanel(R,from,to,run){const el=$('#prr');if(!el||dead()||!Native.vagonPage||window.wylaczone&&wylaczone('vagonweb'))return;const T0=R.filter(x=>x.k&&vwKeyOk(x.k));if(!T0.length)return;const keys=[...new Set(T0.map(x=>x.k))];let all=false;
  const draw=()=>{if(run!==plRun||!el.isConnected){window.rareDraw=null;return}
   const L=T0.filter((x,i)=>!known(x)&&T0.findIndex(y=>y.k===x.k)===i),done=keys.length-L.length,F=T0.map(x=>({x,q:rareOf(x)})).filter(y=>y.q).sort((a,b)=>b.q.r-a.q.r||a.q.w-b.q.w||a.x.at-b.x.at),sure=F.filter(y=>y.q.w<2),w=sure.length>1?bestWin(sure.map(y=>y.x.at).sort((a,b)=>a-b),from,to,PN.len*36e5,[]):null,hh=t=>T(t).replace(/^0/,'');
   el.innerHTML=`<div class="set"><div class="b">Rzadkie lokomotywy</div>

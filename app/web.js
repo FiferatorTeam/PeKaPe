@@ -1,7 +1,7 @@
 /* PeKaPe 2.0 w przeglądarce: zastępuje część androidową (rozkład, opóźnienia, kopia, zdjęcia). */
 'use strict';
 (()=>{
- const SRC='https://raw.githubusercontent.com/FiferatorTeam/PeKaPe/',DANE=SRC+'dane/',ZYWO=SRC+'opoznienia/zywo.gz',real=window.fetch.bind(window),VER='2.0.18 WWW';
+ const SRC='https://raw.githubusercontent.com/FiferatorTeam/PeKaPe/',DANE=SRC+'dane/',ZYWO=SRC+'opoznienia/zywo.gz',real=window.fetch.bind(window),VER='2.0.20 WWW';
  let INFO=null,infoAt=0,live=null,liveGot=0,lines=[],rest=null;
  const say=(k,s)=>setTimeout(()=>window.onNative&&onNative(k,s||''),0);
  const unzip=async r=>{const b=new Uint8Array(await r.arrayBuffer());if(b[0]!==0x1f||b[1]!==0x8b)return new TextDecoder().decode(b);if(!window.DecompressionStream)throw Error('stara');return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
